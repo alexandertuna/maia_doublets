@@ -28,12 +28,16 @@ NEUTRINOGUNS = {
     110: f"{OUTPUT_DIR}/{DETECTOR}_neutrinoGun110_digi_{RESOLUTION}",
     120: f"{OUTPUT_DIR}/{DETECTOR}_neutrinoGun120_digi_{RESOLUTION}",
 }
+DETECTOR_NAME = {
+    "v06": "Grouped double-layers",
+    "v07": "Equal-spaced double-layers"
+}[DETECTOR]
 PERCENTAGES = sorted(NEUTRINOGUNS.keys())
 TIMEWINDOW = "none"
 FILENAME_TEMPLATE = f"doublets_{TIMEWINDOW}_XXX.log"
 NUM_FILES = 10
 ALGORITHM = "DoubletTracking"
-OUTPUT_FILE = f"fig-time-scaling-{DETECTOR}-{TIMEWINDOW}.pdf"
+OUTPUT_FILE = f"fig-time-scaling.pdf"
 
 
 def main():
@@ -86,12 +90,13 @@ def plot_times(times: dict[int, float], pdf: PdfPages) -> None:
     slope, intercept = np.polyfit(np.log(percentages), np.log(seconds), 1)
     fit = np.exp(intercept) * percentages ** slope
     ax.plot(percentages, fit, linestyle="--", color="black")
-    ax.text(0.05, 0.92, f"$t \\propto f^{{{slope:.1f}}}$", transform=ax.transAxes)
+    ax.text(0.15, 0.62, f"Time per event $\\propto f^{{{slope:.1f}}}$", transform=ax.transAxes)
+    ax.text(0.05, 1.01, DETECTOR_NAME, transform=ax.transAxes)
 
     padding_lo, padding_hi = 10, 9
     ax.set_xlim([min(percentages) - padding_lo, max(percentages) + padding_hi])
     ax.set_xlabel("Percentage of BIB considered")
-    ax.set_ylabel("Time per event [s]")
+    ax.set_ylabel("Time per event [s]", labelpad=10)
 
     # lin x, lin y
     pdf.savefig(fig)

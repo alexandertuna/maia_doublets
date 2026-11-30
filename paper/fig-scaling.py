@@ -11,19 +11,24 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
 
+DETECTOR = "v06"
+DETECTOR_NAME = {
+    "v06": "Grouped double-layers",
+    "v07": "Equal-spaced double-layers"
+}[DETECTOR]
 NEUTRINOGUNS = {
-    10: "/ceph/users/atuna/work/maia/maia_doublets/output/v06_neutrinoGun10_digi_10um",
-    20: "/ceph/users/atuna/work/maia/maia_doublets/output/v06_neutrinoGun20_digi_10um",
-    30: "/ceph/users/atuna/work/maia/maia_doublets/output/v06_neutrinoGun30_digi_10um",
-    40: "/ceph/users/atuna/work/maia/maia_doublets/output/v06_neutrinoGun40_digi_10um",
-    50: "/ceph/users/atuna/work/maia/maia_doublets/output/v06_neutrinoGun50_digi_10um",
-    60: "/ceph/users/atuna/work/maia/maia_doublets/output/v06_neutrinoGun60_digi_10um",
-    70: "/ceph/users/atuna/work/maia/maia_doublets/output/v06_neutrinoGun70_digi_10um",
-    80: "/ceph/users/atuna/work/maia/maia_doublets/output/v06_neutrinoGun80_digi_10um",
-    90: "/ceph/users/atuna/work/maia/maia_doublets/output/v06_neutrinoGun90_digi_10um",
-    100: "/ceph/users/atuna/work/maia/maia_doublets/output/v06_neutrinoGun100_digi_10um",
-    110: "/ceph/users/atuna/work/maia/maia_doublets/output/v06_neutrinoGun110_digi_10um",
-    120: "/ceph/users/atuna/work/maia/maia_doublets/output/v06_neutrinoGun120_digi_10um",
+    10: f"/ceph/users/atuna/work/maia/maia_doublets/output/{DETECTOR}_neutrinoGun10_digi_10um",
+    20: f"/ceph/users/atuna/work/maia/maia_doublets/output/{DETECTOR}_neutrinoGun20_digi_10um",
+    30: f"/ceph/users/atuna/work/maia/maia_doublets/output/{DETECTOR}_neutrinoGun30_digi_10um",
+    40: f"/ceph/users/atuna/work/maia/maia_doublets/output/{DETECTOR}_neutrinoGun40_digi_10um",
+    50: f"/ceph/users/atuna/work/maia/maia_doublets/output/{DETECTOR}_neutrinoGun50_digi_10um",
+    60: f"/ceph/users/atuna/work/maia/maia_doublets/output/{DETECTOR}_neutrinoGun60_digi_10um",
+    70: f"/ceph/users/atuna/work/maia/maia_doublets/output/{DETECTOR}_neutrinoGun70_digi_10um",
+    80: f"/ceph/users/atuna/work/maia/maia_doublets/output/{DETECTOR}_neutrinoGun80_digi_10um",
+    90: f"/ceph/users/atuna/work/maia/maia_doublets/output/{DETECTOR}_neutrinoGun90_digi_10um",
+    100: f"/ceph/users/atuna/work/maia/maia_doublets/output/{DETECTOR}_neutrinoGun100_digi_10um",
+    110: f"/ceph/users/atuna/work/maia/maia_doublets/output/{DETECTOR}_neutrinoGun110_digi_10um",
+    120: f"/ceph/users/atuna/work/maia/maia_doublets/output/{DETECTOR}_neutrinoGun120_digi_10um",
 }
 PERCENTAGES = sorted(NEUTRINOGUNS.keys())
 MAX_FILES = 10
@@ -128,6 +133,7 @@ class ScalingPlot:
         ax.set_xlim([min(percentages) - padding_lo, max(percentages) + padding_hi])
         ax.set_xlabel("Percentage of BIB considered")
         ax.set_ylabel("Average multiplicity per event", labelpad=20)
+        ax.text(0.05, 1.01, DETECTOR_NAME, transform=ax.transAxes)
 
         # lin x, lin y
         # pdf.savefig(fig)
