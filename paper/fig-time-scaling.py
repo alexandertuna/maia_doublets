@@ -13,6 +13,11 @@ from matplotlib.backends.backend_pdf import PdfPages
 
 RESOLUTION = "10um"
 DETECTOR = "v06"
+DETECTOR_NAME = {
+    "v06": "Grouped double-layers",
+    "v07": "Equal-spaced double-layers"
+}[DETECTOR]
+DETECTOR_TAG = f"{DETECTOR_NAME}, σ = {RESOLUTION.replace('um', 'μm')}"
 OUTPUT_DIR = "/ceph/users/atuna/work/maia/maia_doublets/output"
 NEUTRINOGUNS = {
     10: f"{OUTPUT_DIR}/{DETECTOR}_neutrinoGun10_digi_{RESOLUTION}",
@@ -28,10 +33,6 @@ NEUTRINOGUNS = {
     110: f"{OUTPUT_DIR}/{DETECTOR}_neutrinoGun110_digi_{RESOLUTION}",
     120: f"{OUTPUT_DIR}/{DETECTOR}_neutrinoGun120_digi_{RESOLUTION}",
 }
-DETECTOR_NAME = {
-    "v06": "Grouped double-layers",
-    "v07": "Equal-spaced double-layers"
-}[DETECTOR]
 PERCENTAGES = sorted(NEUTRINOGUNS.keys())
 TIMEWINDOW = "none"
 FILENAME_TEMPLATE = f"doublets_{TIMEWINDOW}_XXX.log"
@@ -91,7 +92,7 @@ def plot_times(times: dict[int, float], pdf: PdfPages) -> None:
     fit = np.exp(intercept) * percentages ** slope
     ax.plot(percentages, fit, linestyle="--", color="black")
     ax.text(0.15, 0.62, f"Time per event $\\propto f^{{{slope:.1f}}}$", transform=ax.transAxes)
-    ax.text(0.05, 1.01, DETECTOR_NAME, transform=ax.transAxes)
+    ax.text(0.05, 1.01, DETECTOR_TAG, transform=ax.transAxes)
 
     padding_lo, padding_hi = 10, 9
     ax.set_xlim([min(percentages) - padding_lo, max(percentages) + padding_hi])
