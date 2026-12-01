@@ -51,6 +51,8 @@ VARIABLES = [
 BINS = {
     "t4": np.logspace(-6, 2, 161), # mm^2
     "t8": np.logspace(-4, 3, 141), # mm^2
+    # "t4": np.linspace(0, 2, 201), # mm^2
+    # "t8": np.linspace(0, 2, 201), # mm^2
 }
 HEADER = {
     "t4": "Muon T4s",
