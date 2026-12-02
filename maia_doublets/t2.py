@@ -119,7 +119,9 @@ class T2Maker:
         """
 
         # get combinations of lower and upper
-        # within neighboring phi/eta slices
+        # within neighboring phi/eta slices,
+        # merging one phi slice of lower MDs at a time to limit memory
+        lower_by_phi = {phi_slice: group for phi_slice, group in lower.groupby("md_phi_slice", sort=False)}
         cands = []
         for phi_shift in (-1, 0, 1):
             for eta_shift in (-1, 0, 1):
@@ -127,24 +129,28 @@ class T2Maker:
                     md_phi_slice=(upper["md_phi_slice"] + phi_shift) % N_T2_PHI_SLICES,
                     md_eta_slice=(upper["md_eta_slice"] + eta_shift),
                 )
-                logger.info(f"Merging phi_shift={phi_shift}, eta_shift={eta_shift} ...")
-                t2s = lower.merge(shifted, on=self.merge_keys, suffixes=("_lower", "_upper"))
-                t2s = self.rename_t2_columns_after_merge(t2s)
+                shifted_by_phi = {phi_slice: group for phi_slice, group in shifted.groupby("md_phi_slice", sort=False)}
+                n_merged, n_kept = 0, 0
+                for phi_slice, lower_slice in lower_by_phi.items():
+                    if phi_slice not in shifted_by_phi:
+                        continue
+                    t2s = lower_slice.merge(shifted_by_phi[phi_slice], on=self.merge_keys, suffixes=("_lower", "_upper"))
+                    t2s = self.rename_t2_columns_after_merge(t2s)
+                    n_merged += len(t2s)
 
-                # cut some t2s early to save computations
-                if self.cut_t2s:
-                    t2s = self.add_basic_t2_features(t2s)
-                    gdl = t2s["t2_gdoublelayer"]
-                    t2s["t2_ok_dz"] = np.abs(t2s["t2_dz"]) < self.T2_DZ_CUT[gdl]
-                    t2s["t2_ok_dr"] = np.abs(t2s["t2_dr"]) < self.T2_DR_CUT[gdl]
-                    t2s = t2s[t2s["t2_ok_dz"] & t2s["t2_ok_dr"]]
+                    # cut some t2s early to save computations
+                    if self.cut_t2s:
+                        t2s = self.add_basic_t2_features(t2s)
+                        gdl = t2s["t2_gdoublelayer"]
+                        t2s["t2_ok_dz"] = np.abs(t2s["t2_dz"]) < self.T2_DZ_CUT[gdl]
+                        t2s["t2_ok_dr"] = np.abs(t2s["t2_dr"]) < self.T2_DR_CUT[gdl]
+                        t2s = t2s[t2s["t2_ok_dz"] & t2s["t2_ok_dr"]]
 
-                cands.append(t2s)
+                    n_kept += len(t2s)
+                    cands.append(t2s)
+                logger.info(f"Merged phi_shift={phi_shift}, eta_shift={eta_shift}: {n_merged} candidates, {n_kept} kept ...")
 
         # combine candidates into one dataframe
-        for t2s in cands:
-            memory = int(t2s.memory_usage(deep=True).sum() * BYTE_TO_MB)
-            logger.info(f"Slice with phi_shift={phi_shift}, eta_shift={eta_shift} has {len(t2s)} entries and {memory} MB ...")
         logger.info(f"Concatenating T2s ...")
         t2s = pd.concat(cands, ignore_index=True)
 

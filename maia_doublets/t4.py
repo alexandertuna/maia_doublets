@@ -132,27 +132,56 @@ class T4Maker:
             and upper df could be T2s which span OT layers 4-7 (global doublelayer 6).
         """
         # get combinations of lower and upper
-        # within neighboring phi/eta slices
+        # within neighboring phi/eta slices,
+        # merging one phi slice of lower T2s at a time to limit memory
         logger.info(f"Total number of lower T2s: {len(lower)}")
         logger.info(f"Total number of upper T2s: {len(upper)}")
-        cands = []
+        lower_by_phi = {phi_slice: group for phi_slice, group in lower.groupby("t2_phi_slice", sort=False)}
+        cands, cutflow = [], {}
         for phi_shift in (-1, 0, 1):
             for eta_shift in (-1, 0, 1):
                 shifted = upper.assign(
                     t2_phi_slice=(upper["t2_phi_slice"] + phi_shift) % N_T4_PHI_SLICES,
                     t2_eta_slice=(upper["t2_eta_slice"] + eta_shift),
                 )
-                cands.append(lower.merge(shifted, on=self.merge_keys, suffixes=("_lower", "_upper")))
+                shifted_by_phi = {phi_slice: group for phi_slice, group in shifted.groupby("t2_phi_slice", sort=False)}
+                n_merged, n_kept = 0, 0
+                for phi_slice, lower_slice in lower_by_phi.items():
+                    if phi_slice not in shifted_by_phi:
+                        continue
+                    t4s = lower_slice.merge(shifted_by_phi[phi_slice], on=self.merge_keys, suffixes=("_lower", "_upper"))
+                    n_merged += len(t4s)
+
+                    # when cutting, apply all cuts per slice to save memory:
+                    # dz/dr first (cheap), then features and the remaining cuts
+                    if self.cut_t4s:
+                        t4s = self.add_basic_t4_features(t4s)
+                        gdl_l = t4s["t2_gdoublelayer_lower"]
+                        gdl_u = t4s["t2_gdoublelayer_upper"]
+                        ok_dz = np.abs(t4s["t4_dz"]) < self.T4_DZ_CUT[gdl_l, gdl_u]
+                        ok_dr = np.abs(t4s["t4_dr"]) < self.T4_DR_CUT[gdl_l, gdl_u]
+                        t4s = t4s[ok_dz & ok_dr]
+                        n_kept += len(t4s)
+                        if len(t4s) == 0:
+                            continue
+                        t4s, slice_cutflow = self.consolidate_t4_features(t4s.copy())
+                        for col, count in slice_cutflow.items():
+                            cutflow[col] = cutflow.get(col, 0) + count
+
+                    cands.append(t4s)
+                logger.info(f"Merged phi_shift={phi_shift}, eta_shift={eta_shift}: {n_merged} candidates, {n_kept} pass dz/dr ...")
 
         # combine candidates into one dataframe
-        t4s = pd.concat(cands, ignore_index=True)
+        logger.info(f"Concatenating T4s ...")
+        t4s = pd.concat(cands, ignore_index=True) if cands else pd.DataFrame()
 
-        # calculate T4 features and cuts
-        t4s, cutflow = self.consolidate_t4_features(t4s)
+        # calculate T4 features and cuts, if not done per slice
+        if not self.cut_t4s:
+            t4s, cutflow = self.consolidate_t4_features(t4s)
         return t4s, cutflow
 
 
-    def consolidate_t4_features(self, t4s: pd.DataFrame) -> tuple[pd.DataFrame, list[dict]]:
+    def add_basic_t4_features(self, t4s: pd.DataFrame) -> pd.DataFrame:
 
         # the global doublelayer
         t4s["t4_gdoublelayer"] = t4s["t2_gdoublelayer_lower"]
@@ -167,6 +196,13 @@ class T4Maker:
                              t4s["t2_x_upper"] - t4s["t2_x_lower"])
         intercept_xy = t4s["t2_y_lower"] - t4s["t2_x_lower"] * slope_xy
         t4s["t4_dr"] = np.abs(intercept_xy) / np.sqrt(1 + slope_xy**2)
+
+        return t4s
+
+
+    def consolidate_t4_features(self, t4s: pd.DataFrame) -> tuple[pd.DataFrame, list[dict]]:
+
+        t4s = self.add_basic_t4_features(t4s)
 
         # assign truth info
         mcp_ok = t4s["i_mcp_lower"] == t4s["i_mcp_upper"]
