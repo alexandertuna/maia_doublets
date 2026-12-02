@@ -17,7 +17,7 @@ from matplotlib.backends.backend_pdf import PdfPages
 import pyLCIO
 logger = logging.getLogger(__name__)
 
-DETECTOR = "v07"
+DETECTOR = "v06"
 RESOLUTION = "10um"
 DETECTOR_NAME = {
     "v06": "Grouped double-layers",
@@ -35,8 +35,8 @@ INNER_TRACKER_BARREL = 3
 OUTER_TRACKER_BARREL = 5
 COLOR = {
     # lower layer, upper layer of each double-layer
-    INNER_TRACKER_BARREL: ("green", "purple"),
-    OUTER_TRACKER_BARREL: ("blue", "red"),
+    INNER_TRACKER_BARREL: ("#9ecae1", "#2171b5"),
+    OUTER_TRACKER_BARREL: ("#9ecae1", "#2171b5"),
 }
 LINE_WIDTH = 0.3
 XY_LIMIT = 1550 # mm
