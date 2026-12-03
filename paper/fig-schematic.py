@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 DETECTOR = "v06"
 RESOLUTION = "10um"
 SAMPLE_DIR = f"/ceph/users/atuna/work/maia/maia_datasets/samples/{DETECTOR}/muonGun_pT_2p0_2p1/{RESOLUTION}"
-FILE_NUMBERS = range(300, 302)
+FILE_NUMBERS = range(300, 309)
 INPUTS = [f"{SAMPLE_DIR}/muonGun_pT_2p0_2p1_digi_{number}.slcio" for number in FILE_NUMBERS]
 OUTPUT_FILE = "fig-schematic.pdf"
 COLLECTIONS = [
@@ -263,11 +263,6 @@ def plot_schematic(modules: pd.DataFrame,
         args = dict(fontsize=30)
         for label, (x, y, color) in LABEL.items():
             ax.text(x, y, label, color=color, **args)
-        # ax.text(-200, 600, "T2", color=COLOR["t2"], **args)
-        # ax.text(-230, 1240, "MD", color=MD_COLOR, **args)
-        # ax.text(-1280, 160, "T2", color=COLOR["t2"], **args)
-        # ax.text(-1110, 500, "T4", color=COLOR["t4"], **args)
-        # ax.text(-720, 900, "T8", color=COLOR["t8"], **args)
     ax.set_xlim(*X_LIMITS)
     ax.set_ylim(*Y_LIMITS)
     ax.set_aspect("equal")
